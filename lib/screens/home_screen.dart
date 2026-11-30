@@ -150,8 +150,10 @@ class _HomeScreenState extends State<HomeScreen> {
       try {
         final results = await RecommendationEngine.instance.getRecommendations();
         recommendationResults = results;
-        recommended = [...results.tolerantPlants, ...results.sensitivePlants]
-          ..sort((a, b) => b.score.compareTo(a.score));
+        recommended = [
+  ...results.tolerantPlants,
+  ...results.sensitivePlants,
+];
       } catch (e) {
         debugPrint('HOME RECOMMENDATIONS ERROR: $e');
         recommendationsError = 'تعذّر تحميل التوصيات حاليًا.';

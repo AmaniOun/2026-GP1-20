@@ -70,9 +70,20 @@ class _PlantDetailsScreenState extends State<PlantDetailsScreen> {
       // Evaluate garden compatibility separately from climate sensitivity.
       // The climate class is a caution, not proof of garden incompatibility.
       final garden = await GardenService.instance.getGarden();
-      final gardenReasons = garden == null
-          ? <String>[]
-          : MyPlantService.instance.unsuitableReasons(widget.plant, garden);
+
+if (garden == null) {
+  if (!mounted) return;
+
+  _showMessage(
+    'يرجى إعداد حديقتك أولاً قبل إضافة النبات إلى نباتاتي',
+    success: false,
+  );
+
+  return;
+}
+
+final gardenReasons =
+    MyPlantService.instance.unsuitableReasons(widget.plant, garden);
       final climateWarning =
           MyPlantService.instance.isClimateSensitive(widget.plant);
 
