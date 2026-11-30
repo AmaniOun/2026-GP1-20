@@ -157,19 +157,18 @@ class _RecommendedPlantsScreenState
               return _buildEmptyState('تعذر تحميل النباتات حاليًا.');
             }
 
-            // Combine the selected climate groups and rank all visible plants by score.
-            // ListView.builder creates cards lazily, limiting simultaneous image requests.
-            final items = [
-              if (_filter != 'sensitive')
-                ...results.tolerantPlants.map(
-                  (r) => (recommendation: r, sensitive: false),
-                ),
-              if (_filter != 'tolerant')
-                ...results.sensitivePlants.map(
-                  (r) => (recommendation: r, sensitive: true),
-                ),
-            ]..sort((a, b) => b.recommendation.score
-                .compareTo(a.recommendation.score));
+            // Show tolerant plants first, followed by sensitive plants.
+           // Each group is already sorted by suitability score in the RecommendationEngine.
+           final items = [
+           if (_filter != 'sensitive')
+             ...results.tolerantPlants.map(
+            (r) => (recommendation: r, sensitive: false),
+            ),
+          if (_filter != 'tolerant')
+            ...results.sensitivePlants.map(
+           (r) => (recommendation: r, sensitive: true),
+          ),
+         ];
 
             // Allow the user to request fresh recommendations by swiping down.
             return RefreshIndicator(
