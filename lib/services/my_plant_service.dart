@@ -27,24 +27,29 @@ class MyPlantService {
           .doc(_uid)
           .collection('savedPlants');
 
-  Future<bool> isAlreadySaved(Plant plant) async {
-    final snapshot = await _savedPlants
-        .where('plantId', isEqualTo: plant.id)
-        .limit(1)
-        .get();
-    return snapshot.docs.isNotEmpty;
+    Future<bool> isAlreadySaved(Plant plant) async {
+    final doc = await _savedPlants.doc(plant.id).get();
+    return doc.exists;
   }
 
   Future<bool> addPlant(Plant plant) async {
-    if (await isAlreadySaved(plant)) return false;
-
-    final saved = SavedPlant(
-      savedPlantId: '',
-      plantId: plant.id,
-      addedAt: DateTime.now(),
-    );
-    await _savedPlants.add(saved.toMap());
-    return true;
+    // The plant's own ID is the document ID, so the same plant can exist only
+    // once in this user's savedPlants. The transaction makes "check, then
+    // write" one atomic step, even if two requests arrive together.
+    final ref = _savedPlants.doc(plant.id);
+    return FirebaseFirestore.instance.runTransaction<bool>((tx) async {
+      final snap = await tx.get(ref);
+      if (snap.exists) return false;
+      tx.set(
+        ref,
+        SavedPlant(
+          savedPlantId: plant.id,
+          plantId: plant.id,
+          addedAt: DateTime.now(),
+        ).toMap(),
+      );
+      return true;
+    });
   }
 
   Future<List<Plant>> getMyPlants() async {
@@ -66,12 +71,9 @@ class MyPlantService {
   }
 
   // حذف النبتة من نباتاتي (يحذف سجل SavedPlant الخاص بها).
+    // Removes the plant from My Plants (deletes its SavedPlant document).
   Future<void> removePlant(Plant plant) async {
-    final snapshot =
-        await _savedPlants.where('plantId', isEqualTo: plant.id).get();
-    for (final doc in snapshot.docs) {
-      await doc.reference.delete();
-    }
+    await _savedPlants.doc(plant.id).delete();
   }
 
   /// Checks garden-specific constraints using the same matching rules as
